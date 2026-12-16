@@ -1,0 +1,23 @@
+// Câmeras: externa, próxima da cabine, primeira pessoa e livre
+import {clamp,lerp,add,sub,mul,mad,norm,cross,tp,td,len} from '../motor/math.js';
+export const MODOS=[['externa','Externa'],['proxima','Próxima da cabine'],['interna','Primeira pessoa'],['livre','Livre']];
+export class Camera{
+ constructor(){this.modo=0;this.yaw=.7;this.pit=.32;this.dist=13;this.eye=[0,10,20];this.alvo=[0,2,0];this.lv={p:[0,5,0],yaw:0,pit:.2};this.iy=0;this.ip=-.24;this.fov=.95;this.h=null;this.treme=0;this.py=0;this.pp=.22;this.pd=4.6;}
+ get nome(){return MODOS[this.modo][0];}
+ trocar(m){if(m===undefined)m=(this.modo+1)%4;if(MODOS[m][0]==='livre'){this.lv.p=[...this.eye];const d=norm(sub(this.alvo,this.eye));this.lv.yaw=Math.atan2(d[0],d[2]);this.lv.pit=Math.asin(clamp(d[1],-1,1));}this.modo=m;this.iy=0;this.ip=-.24;this.novo=true;return MODOS[m][1];}
+ girar(dx,dy){if(this.ape&&this.nome!=='livre'){this.py-=dx*.006;this.pp=clamp(this.pp+dy*.005,this.nome==='interna'?-1.2:-.25,1.35);return;}if(this.nome==='livre'){this.lv.yaw-=dx*.005;this.lv.pit=clamp(this.lv.pit-dy*.005,-1.4,1.4);}else if(this.nome==='interna'){this.iy=clamp(this.iy-dx*.005,-2.6,2.6);this.ip=clamp(this.ip-dy*.005,-1.1,.8);}else{this.yaw-=dx*.006;this.pit=clamp(this.pit+dy*.005,-.12,1.4);}this.mexeu=1.6;}
+ zoom(f){if(this.ape&&this.nome!=='livre'){if(this.nome==='interna')this.fov=clamp(this.fov/f,.5,1.25);else this.pd=clamp(this.pd/f,1.8,14);return;}if(this.nome==='livre'){const d=this.dirL();this.lv.p=mad(this.lv.p,d,(f-1)*14);}else if(this.nome==='interna')this.fov=clamp(this.fov/f,.5,1.25);else this.dist=clamp(this.dist/f,3,60);}
+ mover(dx,dy){if(this.nome!=='livre')return;const d=this.dirL(),r=norm(cross(d,[0,1,0]));this.lv.p=add(this.lv.p,add(mul(r,-dx*.03),[0,dy*.03,0]));}
+ dirL(){const c=Math.cos(this.lv.pit);return[Math.sin(this.lv.yaw)*c,Math.sin(this.lv.pit),Math.cos(this.lv.yaw)*c];}
+ // câmera de quem está a pé
+ passoPe(dt,p,T){this.ape=true;this.h=null;if(this.nome==='livre'){const g=T.height(this.lv.p[0],this.lv.p[2])+.3;if(this.lv.p[1]<g)this.lv.p[1]=g;this.eye=[...this.lv.p];this.alvo=add(this.eye,this.dirL());this.centro=p.pos;return;}
+  const c=Math.cos(this.pp),d=[Math.sin(this.py)*c,-Math.sin(this.pp),Math.cos(this.py)*c];this.centro=p.pos;if(this.nome==='interna'){this.eye=[p.pos[0]+Math.sin(p.ry)*.1,p.pos[1]+p.olho,p.pos[2]+Math.cos(p.ry)*.1];this.alvo=add(this.eye,d);return;}
+  const D=this.nome==='proxima'?this.pd*.55:this.pd,o=this.nome==='proxima'?.45:0,al=[p.pos[0]-Math.cos(this.py)*o,p.pos[1]+1.45,p.pos[2]+Math.sin(this.py)*o];if(this.novo||!this.c||Math.hypot(...sub(this.c,al))>5){this.c=al;this.novo=false;}const k=1-Math.exp(-dt*16);this.c=this.c.map((x,i)=>lerp(x,al[i],k));this.alvo=this.c;const e=mad(this.c,d,-D),g=T.height(e[0],e[2])+.3;if(e[1]<g)e[1]=g;this.eye=e;}
+ passo(dt,m,T,cfg){if(this.ape){this.ape=false;this.novo=true;}if(this.mexeu>0)this.mexeu-=dt;const n=this.nome;this.treme=Math.max(0,this.treme-dt*2);const tr=this.treme*.04,j=()=>(Math.random()-.5)*tr;
+  if(n==='livre'){const g=T.height(this.lv.p[0],this.lv.p[2])+.3;if(this.lv.p[1]<g)this.lv.p[1]=g;this.eye=[...this.lv.p];this.alvo=add(this.eye,this.dirL());this.centro=m.pos;return;}
+  const tras=m.d.modos&&m.modo===1;
+  if(n==='interna'){if(this.novo){this.novo=false;this.ip=m.d.posto.monta?-.36:m.d.drive.t==='esteira'||m.tipo==='escavrodas'?-.34:-.24;}const[no,p]=m.d.cab,M=m.no(no);const y=this.iy,c=Math.cos(this.ip);this.eye=tp(M,p);this.eye[1]+=j();const d=td(M,[Math.sin(y)*c,Math.sin(this.ip),Math.cos(y)*c]);this.alvo=add(this.eye,d);this.up=td(M,[0,1,0]);this.centro=m.pos;return;}
+  this.up=[0,1,0];let f,c,D=this.dist;if(n==='proxima'){const[no,p]=m.d.cab,M=m.no(no);f=td(M,[0,0,1]);c=add(tp(M,p),[0,.3,0]);D=clamp(this.dist*.42,m.d.leve?3.6:3,11);}else{f=m.frente;c=add(m.pos,[0,m.tipo==='mini'?.6:1.3,0]);if(m.tipo==='mini')D*=.62;if(m.tipo==='prancha')D*=1.25;}if(m.d.leve){D*=n==='proxima'?.72:m.tipo==='utv'?.52:.4;if(n!=='proxima')c=add(m.pos,[0,.55,0]);}
+  const h=Math.atan2(f[0],f[2])+(tras&&n!=='proxima'?Math.PI:0);if(this.h===null||this.novo){this.h=h;this.c=c;this.novo=false;}if(cfg.segue||n==='proxima'){let d=h-this.h;d-=Math.round(d/6.28318)*6.28318;this.h+=d*(1-Math.exp(-dt*(n==='proxima'?5:m.d.leve?3.4:2.2)));}
+  const k=1-Math.exp(-dt*14);this.c=this.c.map((x,i)=>lerp(x,c[i],Math.abs(c[i]-x)>6?1:k));const a=this.h+this.yaw+Math.PI,b=this.pit;this.alvo=[this.c[0]+j(),this.c[1]+j(),this.c[2]];let e=[this.c[0]+Math.sin(a)*Math.cos(b)*D,this.c[1]+Math.sin(b)*D,this.c[2]+Math.cos(a)*Math.cos(b)*D];const g=T.height(e[0],e[2])+.5;if(e[1]<g)e[1]=g;this.eye=e;this.centro=m.pos;}
+}

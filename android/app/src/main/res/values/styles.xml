@@ -1,0 +1,7 @@
+<resources>
+    <color name="fundo">#B4452A</color>
+    <style name="Jogo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fundo</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

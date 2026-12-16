@@ -1,0 +1,1 @@
+{"name":"terra-bruta","version":"1.0.0","private":true,"type":"module","description":"Simulador 3D sandbox de máquinas pesadas","scripts":{"build":"node tools/build.mjs","test":"node tests/simulacao.mjs"}}

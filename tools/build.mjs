@@ -1,0 +1,7 @@
+// Empacotador sem dependências: junta os módulos na ordem de importação em um único HTML.
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';import {resolve,dirname} from 'node:path';import vm from 'node:vm';
+const raiz=resolve(dirname(new URL(import.meta.url).pathname),'..'),vis=new Set(),out=[];
+function mod(f){if(vis.has(f))return;vis.add(f);let s=readFileSync(f,'utf8');const nomes=[];s=s.replace(/^import\s+(.+?)\s+from\s+'(.+?)';?/gm,(_,q,p)=>{const g=resolve(dirname(f),p);mod(g);const a=/\*\s+as\s+(\w+)/.exec(q);if(a){const ex=[...readFileSync(g,'utf8').matchAll(/^export const (\w+)/gm)].map(x=>x[1]);nomes.push(`const ${a[1]}={${ex.join(',')}};`);}return'';});s=s.replace(/^import .*$/gm,x=>x.replace(/import\s+.+?from\s+'.+?';?/g,''));s=s.replace(/^export /gm,'');out.push(`// ==== ${f.slice(raiz.length+1)} ====\n${nomes.join('')}${s}`);}
+mod(resolve(raiz,'src/jogo/jogo.js'));const js='"use strict";{\n'+out.join('\n')+'\ncomecar();\n}';new vm.Script(js);
+const html=readFileSync(resolve(raiz,'src/index.html'),'utf8').replace('/*CSS*/',()=>readFileSync(resolve(raiz,'src/ui/estilo.css'),'utf8')).replace('/*JS*/',()=>js.replace(/<\/script/g,'<\\/script'));
+for(const d of['dist','android/app/src/main/assets']){mkdirSync(resolve(raiz,d),{recursive:true});writeFileSync(resolve(raiz,d,'index.html'),html);}console.log('dist/index.html',(html.length/1024).toFixed(0)+' KB,',vis.size,'módulos');

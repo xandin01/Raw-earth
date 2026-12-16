@@ -1,0 +1,13 @@
+// Configurações persistentes e predefinições gráficas
+export const PRESETS={muitobaixo:{nome:'Muito baixo',escala:.6,sombra:0,dist:180,tex:0,veg:0,fx:1,aa:0,obj:0,fps:60},baixo:{nome:'Baixo',escala:.75,sombra:1,dist:260,tex:0,veg:1,fx:1,aa:0,obj:1,fps:60},medio:{nome:'Médio',escala:.9,sombra:2,dist:360,tex:1,veg:2,fx:2,aa:2,obj:2,fps:60},alto:{nome:'Alto',escala:1,sombra:3,dist:480,tex:2,veg:3,fx:3,aa:2,obj:2,fps:60},ultra:{nome:'Ultra',escala:1,sombra:4,dist:620,tex:3,veg:4,fx:3,aa:3,obj:3,fps:90}};
+export const OPCOES=[['estilo','Estilo visual',[[0,'Desenho (liso)'],[1,'Realista (pesado)']]],['escala','Resolução',[[.45,'45%'],[.6,'60%'],[.75,'75%'],[.9,'90%'],[1,'100%']]],['sombra','Qualidade das sombras',[[0,'Desligadas'],[1,'Baixa'],[2,'Média'],[3,'Alta'],[4,'Ultra']]],['dist','Distância de renderização',[[180,'180 m'],[260,'260 m'],[360,'360 m'],[480,'480 m'],[620,'620 m']]],['tex','Qualidade das texturas',[[0,'Baixa'],[1,'Média'],[2,'Alta'],[3,'Ultra']]],['veg','Vegetação',[[0,'Mínima'],[1,'Baixa'],[2,'Média'],[3,'Alta'],[4,'Densa']]],['fx','Efeitos visuais',[[0,'Desligados'],[1,'Poucos'],[2,'Normais'],[3,'Completos']]],['aa','Anti-aliasing',[[0,'Desligado'],[1,'FXAA'],[2,'MSAA 2x'],[3,'MSAA 4x']]],['obj','Densidade de objetos',[[0,'Mínima'],[1,'Baixa'],[2,'Média'],[3,'Alta']]],['fps','Limite de FPS',[[30,'30'],[45,'45'],[60,'60'],[90,'90']]]];
+const PAD={v:2,graf:{...PRESETS.medio,estilo:0},preset:'medio',esquema:'botoes',esteiras:'joystick',tam:1,sens:1,invLanca:false,vibra:true,volGeral:.8,volMotor:.8,volEfeitos:.8,volAmb:.6,fps:false,mapa:true,segue:true,autosave:60,frota:{}};
+export const ajustes=structuredClone(PAD);
+try{const s=JSON.parse(localStorage.getItem('tb-ajustes')||'null');if(s){if(s.v!==2){delete s.graf;delete s.preset;delete s.medido;s.v=2;}Object.assign(ajustes,s,{graf:{...PAD.graf,...s.graf}});}}catch{}
+export function gravarAjustes(){try{localStorage.setItem('tb-ajustes',JSON.stringify(ajustes));}catch{}}
+// --- salvamento do mundo em IndexedDB ---
+const abrir=()=>new Promise((ok,no)=>{const r=indexedDB.open('terra-bruta',1);r.onupgradeneeded=()=>r.result.createObjectStore('jogo');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+const op=async(m,f)=>{const d=await abrir();return new Promise((ok,no)=>{const t=d.transaction('jogo',m),r=f(t.objectStore('jogo'));t.oncomplete=()=>{d.close();ok(r.result);};t.onerror=t.onabort=()=>{d.close();no(t.error);};});};
+export const salvarJogo=s=>op('readwrite',o=>o.put(s,'mundo'));
+export const lerJogo=async()=>{try{return await op('readonly',o=>o.get('mundo'));}catch{return null;}};
+export const apagarJogo=()=>op('readwrite',o=>o.delete('mundo')).catch(()=>{});

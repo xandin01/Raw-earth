@@ -1,0 +1,17 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "br.terrabruta.jogo"
+    compileSdk 35
+    defaultConfig {
+        applicationId "br.terrabruta.jogo"
+        minSdk 26
+        targetSdk 35
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName "1.${System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
+    }
+    // chave só de teste, fixa para cada atualização instalar por cima da anterior
+    signingConfigs { debug { storeFile file('teste.p12'); storeType 'PKCS12'; storePassword 'terrabruta'; keyAlias 'teste'; keyPassword 'terrabruta' } }
+    buildTypes { release { minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
