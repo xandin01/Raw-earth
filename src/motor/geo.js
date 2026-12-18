@@ -6,7 +6,7 @@ export const MAT={
  rubber:['#1d1c1b',0,.12,0],chrome:['#e6e8ea',0,.95,1],seat:['#33302d',0,.15,0],inner:['#57544f',0,.2,0],lampW:['#fff6df',0,.8,0,1],lampR:['#c4200f',0,.7,0,2],beacon:['#ff8a12',0,.8,0,3],
  glass:['#20313a',0,.95,.3],white:['#e9e6df',0,.45,0],red:['#c0301c',0,.5,0],yellow:['#f2b90f',0,.5,0],orange:['#e8641b',0,.4,0],concrete:['#a9a59c',0,.1,0],concrete2:['#8b877f',0,.1,0],
  wood:['#8a5e36',0,.1,0],wood2:['#a97a48',0,.1,0],bark:['#5b4430',0,.05,0],leaf:['#3f6b25',1,.1,0],zinc:['#a8b1b3',0,.55,.5],roof:['#7f2f1f',0,.2,0],wall:['#d9cfb9',0,.1,0],wallB:['#2d5c54',0,.2,0],floor:['#8f8b82',0,.15,0],
- blue:['#1f5f8b',0,.5,0],green:['#2f7a3f',0,.4,0],rock:['#8a7766',0,.1,0],soil:['#ffffff',1,.05,0],hose:['#1b1b1c',0,.35,0],decal:['#ffffff',0,.4,0,0,1],ramp:['#6d6459',0,.4,.6],pele:['#b0764e',0,.12,0],jeans:['#33506f',0,.08,0],camisa:['#27466b',0,.08,0],colete:['#f2661c',0,.12,0],faixa:['#e8f23c',0,.4,0],luva:['#c9a15f',0,.1,0],bota:['#4a3423',0,.15,0],capacete:['#f7c51e',0,.7,0]};
+ blue:['#1f5f8b',0,.5,0],green:['#2f7a3f',0,.4,0],rock:['#8a7766',0,.1,0],soil:['#ffffff',1,.05,0],hose:['#1b1b1c',0,.35,0],decal:['#ffffff',0,.4,0,0,1],agua:['#49b3d6',0,.9,0],ramp:['#6d6459',0,.4,.6],pele:['#b0764e',0,.12,0],jeans:['#33506f',0,.08,0],camisa:['#27466b',0,.08,0],colete:['#f2661c',0,.12,0],faixa:['#e8f23c',0,.4,0],luva:['#c9a15f',0,.1,0],bota:['#4a3423',0,.15,0],capacete:['#f7c51e',0,.7,0]};
 const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 export const STRIDE=32;
 export class Geo{

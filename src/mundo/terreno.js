@@ -17,10 +17,10 @@ export class Terreno{
  wake(i,j){const a=clamp(i/BLK|0,0,NB-1),b=clamp(j/BLK|0,0,NB-1),q=b*NB+a;if(!this.act[q]){this.act[q]=1;this.queue.push(q);}}
  wakeAt(i,j){this.wake(i,j);const a=i%BLK,b=j%BLK;if(a===0)this.wake(i-1,j);if(a===BLK-1)this.wake(i+1,j);if(b===0)this.wake(i,j-1);if(b===BLK-1)this.wake(i,j+1);}
  // retira até dh de altura; devolve volume solto equivalente
- take(i,j,dh,firmMax=dh){const k=j*NV+i;let v=0,l=Math.min(this.L[k],dh);this.L[k]-=l;this.H[k]-=l;v+=l*AREA;const f=Math.min(dh-l,firmMax);if(f>0){this.H[k]-=f;v+=f*AREA*SWELL;const m=k*4,M=this.M,dep=clamp((this.B[k]-this.H[k])/5,0,1)*200;M[m]=255;M[m+3]=0;M[m+1]*=.4;if(M[m+2]<dep)M[m+2]=dep;}
+ take(i,j,dh,firmMax=dh){const k=j*NV+i;let v=0,l=Math.min(this.L[k],dh);this.L[k]-=l;this.H[k]-=l;v+=l*AREA;const f=Math.min(dh-l,firmMax);if(f>0){this.H[k]-=f;v+=f*AREA*SWELL;const m=k*4,M=this.M,dep=clamp((this.B[k]-this.H[k])/5,0,1)*200;M[m]=255;M[m+3]=0;M[m+1]*=.4;/* areia continua areia; sob material solto volta o tom de terra */if(this.BM[m+2]>=30||M[m+2]>=18){const q=Math.max(30,dep);if(M[m+2]<q)M[m+2]=q;}}
   this.mark(i,j);this.wakeAt(i,j);return v;}
  // deposita volume solto em uma célula
- put(i,j,v,tint=40){const k=j*NV+i,h=v/AREA,m=k*4,M=this.M;this.H[k]+=h;const t=clamp(h/Math.max(.04,Math.min(this.L[k]+h,.15)),0,1);this.L[k]+=h;M[m]=Math.max(M[m],Math.min(255,M[m]+h*4000));M[m+3]*=1-t;M[m+1]*=1-t;M[m+2]+=(tint-M[m+2])*t;this.mark(i,j);this.wakeAt(i,j);}
+ put(i,j,v,tint=40){const k=j*NV+i,h=v/AREA,m=k*4,M=this.M;this.H[k]+=h;const t=clamp(h/Math.max(.01,Math.min(this.L[k]+h,.15)),0,1);this.L[k]+=h;M[m]=Math.max(M[m],Math.min(255,M[m]+h*4000));M[m+3]*=1-t;M[m+1]*=1-t;M[m+2]+=(tint-M[m+2])*t;this.mark(i,j);this.wakeAt(i,j);}
  deposit(x,z,v,tint,r=.45){const n=Math.max(1,Math.round(r/CS)),ci=this.ci(x),cj=this.ci(z);let s=0;const W=[];for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const X=(ci+i)*CS-HALF-x,Z=(cj+j)*CS-HALF-z,w=Math.max(0,1-Math.hypot(X,Z)/(r+CS*.6));if(w>0&&ci+i>0&&cj+j>0&&ci+i<NC&&cj+j<NC){W.push([i,j,w]);s+=w;}}if(!s){this.put(ci,cj,v,tint);return;}for(const[i,j,w]of W)this.put(ci+i,cj+j,v*w/s,tint);}
  // desmoronamento por blocos ativos
  relax(budget=90){const H=this.H,L=this.L,M=this.M;let n=Math.min(budget,this.queue.length);this.flip^=1;const f=this.flip;
@@ -29,11 +29,11 @@ export class Terreno{
     for(let d=0;d<4;d++){const dx=d===0?1:d===1?-1:0,dz=d===2?1:d===3?-1:0,o=k+dx+dz*NV,df=H[k]-H[o];if(df<=REPOSE)continue;
      if(df>FIRM&&L[k]<.02){const c=Math.min(.06,(df-FIRM)*.3);if(c>.002&&this.touched[k]|this.touched[o]){H[k]+=c*(SWELL-1);L[k]+=c*SWELL;M[k*4]=255;M[k*4+3]=0;}}
      if(L[k]<=0)continue;const m=Math.min(L[k],(df-REPOSE)*.24);if(m<.0012)continue;H[k]-=m;L[k]-=m;H[o]+=m;L[o]+=m;
-     const t=clamp(m/Math.max(.03,Math.min(L[o],.12)),0,1),K=k*4,O=o*4;M[O]=Math.max(M[O],Math.min(255,M[O]+m*5000));M[O+3]*=1-t;M[O+1]*=1-t;M[O+2]+=(M[K+2]-M[O+2])*t;
+     const t=clamp(m/Math.max(.004,Math.min(L[o],.12)),0,1),K=k*4,O=o*4;M[O]=Math.max(M[O],Math.min(255,M[O]+m*5000));M[O+3]*=1-t;M[O+1]*=1-t;M[O+2]+=(M[K+2]-M[O+2])*t;
      const x=i+dx,z=j+dz;this.mark(i,j);this.mark(x,z);if((x/BLK|0)!==a||(z/BLK|0)!==b||m>.004)this.wakeAt(x,z);mv=Math.max(mv,m);}}
    if(mv>.0015){this.wake(a*BLK,b*BLK);}}}
  bounds(ps,m){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const p of ps){a=Math.min(a,p[0]);c=Math.max(c,p[0]);b=Math.min(b,p[2]);d=Math.max(d,p[2]);}return[this.ci(a-m),this.ci(b-m),this.ci(c+m),this.ci(d+m)];}
- hardness(k){return(1+this.M[k*4+2]/255*5)*this.hard;}
+ hardness(k){return(1+Math.max(0,this.M[k*4+2]-30)/225*5)*this.hard;}
  // Lâmina de corte definida pela ponta T, calcanhar K, eixo de largura W
  // modo 'cava': recolhe até cap; modo 'empurra': desloca terra na direção mv
  cut(T,K,W,w,o){let vx=K[0]-T[0],vz=K[2]-T[2];const pw=vx*W[0]+vz*W[2];vx-=W[0]*pw;vz-=W[2]*pw;let Lh=Math.hypot(vx,vz);if(Lh<.12){vx=-W[2];vz=W[0];Lh=0;}else{vx/=Lh;vz/=Lh;}

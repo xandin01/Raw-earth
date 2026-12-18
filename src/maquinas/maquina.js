@@ -10,7 +10,7 @@ export class Maquina extends Corpo{
   this.cargas=d.tools.map((t,i)=>t.tipo==='cacamba'?{vol:Math.min(this.cargas?.[i]?.vol||0,t.cap),tint:this.cargas?.[i]?.tint||40,ant:null}:{ant:null});
   if(d.leito&&(!this.leito||this.leito.cap!==d.leito.cap)){const L=d.leito;this.leito={h:new Float32Array(L.nx*L.nz),tint:40,vol:0,cap:L.cap,ver:1};}this.atualizarNos();}
  reconfigurar(ac){this.acess={...this.acess,...ac};this.montarDef(montar(this.tipo,this.acess));this.setMass(this.d.massa);}
- colocar(x,z,ry,T){const n=T?T.normal(x,z):[0,1,0],y=T?T.height(x,z):0;const ax=cross([0,1,0],n),l=len(ax),q1=l>1e-4?qaxis(mul(ax,1/l),Math.asin(clamp(l,-1,1))):[0,0,0,1],q2=qaxis([0,1,0],ry);const a=q1,b=q2;this.q=[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];this.pos=add([x,y+.03,z],qrot(this.q,this.d.com));this.v=[0,0,0];this.w=[0,0,0];this.acordada=true;this.parada=0;this.vt=[0,0];this.atualizarNos();for(const c of this.cargas)c.ant=null;return this;}
+ colocar(x,z,ry,T){this.tele=this.teleR=true;const n=T?T.normal(x,z):[0,1,0],y=T?T.height(x,z):0;const ax=cross([0,1,0],n),l=len(ax),q1=l>1e-4?qaxis(mul(ax,1/l),Math.asin(clamp(l,-1,1))):[0,0,0,1],q2=qaxis([0,1,0],ry);const a=q1,b=q2;this.q=[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];this.pos=add([x,y+.03,z],qrot(this.q,this.d.com));this.v=[0,0,0];this.w=[0,0,0];this.acordada=true;this.parada=0;this.vt=[0,0];this.atualizarNos();for(const c of this.cargas)c.ant=null;return this;}
  no(n){return this.nos[this.d.idx[n]].m;}
  get frente(){return qrot(this.q,[0,0,1]);}
  get vLong(){return dot(this.v,this.frente);}
@@ -42,15 +42,25 @@ export class Maquina extends Corpo{
   const amp=clamp((this.rpm-M.lenta*.6)/(M.max-M.lenta*.6),0,1)*pf;
   // atuadores com aceleração, amortecimento no fim de curso e divisão de vazão
   const ant={};let tot=0,mov=0;for(const id in this.acts)tot+=Math.abs(e.acts[id]||0);const div=tot>2?2/tot:1,freia=1/(1+(this.resist||0)*1.7);
-  for(const id in this.acts){const a=this.acts[id],f=a.def;ant[id]=a.v;let c=clamp(e.acts[id]||0,-1,1);const peso=f.ax==='rx'&&c>0?1/(1+this.massaCarga/d.massa*1.1):1;let al=c*f.sp*(.35+.65*amp)*(amp>0?1:0)*div*peso*freia;if(f.ax==='rx'&&c<0&&!f.comp)al*=1.12;
+  for(const id in this.acts){const a=this.acts[id],f=a.def;ant[id]=a.v;let c=this.nivel&&(id==='lanca'||id==='barra')?0:clamp(e.acts[id]||0,-1,1);const peso=f.ax==='rx'&&c>0?1/(1+this.massaCarga/d.massa*1.1):1;let al=c*f.sp*(.35+.65*amp)*(amp>0?1:0)*div*peso*freia;if(f.ax==='rx'&&c<0&&!f.comp)al*=1.12;
    const dist=al>0?f.max-a.v:a.v-f.min,vm=Math.sqrt(2*f.ac*Math.max(0,dist));al=clamp(al,-vm,vm);const acc=f.ac*(id==='giro'?1/(1+this.massaCarga/d.massa):1);const v0=a.vel;a.vel=approach(a.vel,al,acc*dt);a.v+=a.vel*dt;if(a.v<=f.min){a.v=f.min;a.vel=Math.max(0,a.vel);}if(a.v>=f.max){a.v=f.max;a.vel=Math.min(0,a.vel);}
    if(id==='giro'&&this.acordada){const dv=a.vel-v0;this.w=mad(this.w,qrot(this.q,[0,1,0]),-dv*.32);if(Math.abs(a.v)>6.2832)a.v-=Math.sign(a.v)*6.2832;}
    mov=Math.max(mov,Math.abs(a.vel)/f.sp);}
   this.movH=mov;if(mov>.01)this.acordar();this.hid=lerp(this.hid,on?clamp(.12+mov*.45+(this.resist||0)*.6,0,1):0,dt*6);
   const st=d.drive.st;if(st){const vv=this.vLong**2,mx=Math.min(st,(d.drive.lat||2.6)*(d.box.hz*1.35)/Math.max(vv,.5));this.st=approach(this.st,clamp(e.dir,-1,1)*mx,dt*(d.leve?2.4:on?.95:.35));}
+  if(this.nivel)this.nivelar(dt,W,amp);
   this.atualizarNos();this.ferramentas(dt,W,ant);if(this.leito)this.moverLeito(dt,W);}
+ // lâmina automática: 1 mantém o corte reto; 2 procura o degrau à frente e abre uma rampa de 15% no meio dele (vale nos dois sentidos)
+ bordaLam(){const t=this.d.tools.find(x=>x.tipo==='lamina'),m=this.no(t.node);return mul(add(tp(m,t.A),tp(m,t.Bb)),.5);}
+ porNivel(n,T){const C=this.bordaLam(),f=this.frente,l=Math.hypot(f[0],f[2])||1,fx=f[0]/l,fz=f[2]/l,h=d=>T.height(C[0]+fx*d,C[2]+fz*d),y=h(.6);this.nivel=n;this.ref={x:C[0],z:C[2],y,fx,fz};if(n!==2)return true;
+  for(let d=1;d<45;d+=.4){if(Math.abs(h(d)-y)<.6)continue;const y1=h(d+5),meio=(y+y1)/2,s=Math.sign(y1-y);if(Math.abs(y1-y)<.6)continue;let q=0;while(q<d+5&&(h(q)-meio)*s<0)q+=.2;Object.assign(this.ref,{meio,q,s,lo:Math.min(y,y1),hi:Math.max(y,y1)});return true;}
+  this.nivel=1;return false;}
+ nivelar(dt,W,amp){const id=this.acts.lanca?'lanca':'barra',a=this.acts[id],R=this.ref,T=W.T;if(!R)return;this.atualizarNos();const C=this.bordaLam(),v=a.v,f=this.frente;a.v=v+.01;this.atualizarNos();const g=(this.bordaLam()[1]-C[1])/.01;a.v=v;this.atualizarNos();if(Math.abs(g)<.2)return;
+  const c=clamp(this.entr.acts[id]||0,-1,1);if(c){const o=c*Math.sign(g)*.3*dt;R.y+=o;if(R.s){R.meio+=o;R.lo+=o;R.hi+=o;}}
+  const d=(C[0]-R.x)*R.fx+(C[2]-R.z)*R.fz,ch=T.height(C[0]+f[0]*.5,C[2]+f[2]*.5);let y=R.s?clamp(R.meio+(d-R.q)*R.s*.15,R.lo,R.hi):R.y;y=Math.max(y,ch-.4);if(this.vLong<-.12)y=Math.max(y,ch)+.35;
+  a.vel=0;a.v=clamp(v+clamp((y-C[1])/g,-a.def.sp*2.2*dt*amp,a.def.sp*2.2*dt*amp),a.def.min,a.def.max);}
  ligar(W){if(this.motor||this.partida>0)return true;if(this.comb<=0){W.aviso('Sem combustível. Abasteça no posto ou nas opções.');return false;}this.partida=1.15;W.som('partida',this);this.acordar();return true;}
- desligar(W){if(this.motor)W.som('desliga',this);this.motor=false;this.partida=0;this.vibra=false;}
+ desligar(W){if(this.motor)W.som('desliga',this);this.motor=false;this.partida=0;this.vibra=false;this.nivel=0;}
  acordar(){this.acordada=true;this.parada=0;}
  voltar(ant){for(const id in this.acts){this.acts[id].v=ant[id];this.acts[id].vel=0;}this.atualizarNos();}
  ferramentas(dt,W,ant){const d=this.d,T=W.T;let resist=0;const vivo=this.acordada;
@@ -65,7 +75,7 @@ export class Maquina extends Corpo{
     if(r.total>.002)W.terraMexida(C,r.total,r.tint);if(r.n)this.reacao(res,C,dt,ant,W,r.n);
     // arrasto da leira na frente da lâmina
     let vol=0;const q=Math.ceil(w/.5);for(let i=0;i<q;i++){const s=((i+.5)/q-.5)*w;for(const a of[.35,.85,1.35]){const x=C[0]+Wd[0]*s+fw[0]*a,z=C[2]+Wd[2]*s+fw[2]*a;vol+=clamp(T.height(x,z)-(C[1]+Wd[1]*s),0,t.alt*1.2)*.25;}}
-    if(vf>.02){const F=Math.min(vol*DENS*G*.95+res*4e4,this.m*9);this.impulso(mul(fw,-F*dt),[C[0],this.pos[1]-.3,C[2]]);resist=Math.max(resist,clamp(vol/(w*t.alt*.9),0,1));}c.frente=vol;}
+    if(vf>.02){const F=Math.min(vol*DENS*G*.58+res*3e4,this.m*9);this.impulso(mul(fw,-F*dt),[C[0],this.pos[1]-.3,C[2]]);resist=Math.max(resist,clamp(vol/(w*t.alt*.9),0,1));}c.frente=vol;}
    else if(t.tipo==='rompedor'){const P=tp(m,t.T),gh=T.height(P[0],P[2]),cont=P[1]<gh+.06;this.golpe=false;if(vivo&&cont&&!W.semSolo){this.reacao(Math.max(0,gh-P[1]-.25),P,dt,ant,W,1);if(this.vibra&&this.motor){this.golpe=true;T.break(P[0],P[2],t.r,.0065);resist=.7;if(Math.random()<.4)W.poeira(P,[0,1,0],T.mat(P[0],P[2],2),.6);}}}
    else if(t.tipo==='escar'&&vivo&&!W.semSolo){for(const p of t.pts){const P=tp(m,p),gh=T.height(P[0],P[2]),dp=gh-P[1];if(dp>.05&&Math.abs(this.vLong)>.05){T.break(P[0],P[2],.25,.02*Math.min(1,Math.abs(this.vLong)));const F=Math.min(dp,.6)*26e3*(T.mat(P[0],P[2],2)/255+.6);this.impulso(mul(this.frente,-Math.sign(this.vLong)*F*dt),[P[0],this.pos[1]-.2,P[2]]);resist=Math.max(resist,.75);if(Math.random()<.1)W.poeira(P,[0,.5,0],T.mat(P[0],P[2],2),.5);}}}
    else if(t.tipo==='rolo'&&vivo&&Math.abs(this.vLong)>.05&&!W.semSolo){const P=tp(m,t.p);T.compact(P[0],P[2],norm(td(m,[1,0,0])),t.w,(this.vibra&&this.motor?.035:.008)*(t.pe?1.5:1));}});
@@ -92,7 +102,7 @@ export class Maquina extends Corpo{
   const vmax=this.lento?DR.v[0]:DR.v[1];let alvo=[0,0],Fm=0,freio=e.freio,livre=false;
   if(DR.t==='esteira'){alvo=[clamp(e.esq,-1,1)*vmax*(pf>0),clamp(e.dirE,-1,1)*vmax*(pf>0)];for(const i of[0,1])this.vt[i]=approach(this.vt[i],alvo[i],dt*2.2);Fm=DR.F*Math.max(pf,.0);if(pf===0)Fm=0;}
   else{const s=this.marcha;const lim=vmax*(s<0?DR.re||.45:1);if(e.ace>.02&&s!==0&&pf>0&&!(freio>.1)){alvo=[s*lim,s*lim];Fm=DR.F*e.ace*pf;this.vt=[vl,vl];}else if(freio>.05||Math.abs(vl)<.35||s===0&&Math.abs(vl)<.1){alvo=[0,0];this.freando=1;}else livre=true;}
-  const Pot=DR.P*pf,Fp=Math.min(Fm,Pot/Math.max(Math.abs(vl),.6));const cs=[];let som=0;this.noChao=0;
+  if(up[1]<.35){alvo=[0,0];this.vt=[0,0];Fm=0;}const Pot=DR.P*pf,Fp=Math.min(Fm,Pot/Math.max(Math.abs(vl),.6));const cs=[];let som=0;this.noChao=0;
   d.contacts.forEach((c,i)=>{const s=this.ct[i];let p=c.p;if(c.act){p=[p[0],p[1]+this.acts[c.act].v-.14,p[2]];}if(c.art){const a=c.art*this.st/2,z=p[2]-d.artZ;p=[p[0]*Math.cos(a)+z*Math.sin(a),p[1],d.artZ-p[0]*Math.sin(a)+z*Math.cos(a)];}
    const P=add(this.pos,qrot(this.q,sub(p,d.com)));let a=DR.t==='esteira'?0:c.st?this.st*c.st:c.art?c.art*this.st/2:0;const f0=qrot(this.q,[Math.sin(a),0,Math.cos(a)]);let best=-1e9,sf=null,bx=0;const r=c.r;for(const t of r>.2?[-.72,-.36,0,.36,.72]:[0]){const x=P[0]+f0[0]*t*r,z=P[2]+f0[2]*t*r,S=W.superficie(x,z,P[1]-r*.2,this),h=S.h+Math.sqrt(r*r-t*t*r*r)-r;if(h>best){best=h;sf=S;bx=t*r;}}
    const x=best-(P[1]-r-c.d*(c.drv==='P'?0:1));if(x>0&&sf.m)sf.m.acordar();if(x<=0){s.x=0;s.off=-c.d*.8;s.vis=lerp(s.vis||0,s.off,.1);s.off=s.vis;return;}this.noChao++;
@@ -105,7 +115,7 @@ export class Maquina extends Corpo{
    const giro=DR.t==='esteira'?vt:(Math.abs(alvo[0])>0&&c.drv&&Math.abs(vlo)<.3?vlo:vlo);s.spin+=giro/r*dt;if(s.spin>6.2832||s.spin<-6.2832)s.spin%=6.2832;
    if(!sf.m&&Math.abs(vlo)>.15&&(W.quadro+i)%4===0){for(const q of c.w>.5?[-.3,.1,.3]:[-.12,.12])T.rut(C[0]+sd[0]*q,C[2]+sd[2]*q,Math.min(1,jn/dt/30000));if(Math.random()<Math.abs(vlo)*.02)W.poeira([C[0],C[1]+.1,C[2]],[-f[0]*.6,.5,-f[2]*.6],T.mat(C[0],C[2],2),.35+Math.abs(vlo)*.06);}});
   // carroceria encostando no terreno
-  const b=d.box;for(const x of[-b.hx,b.hx])for(const z of[b.zc-b.hz,b.zc+b.hz])for(const y of[b.y0,b.y1]){const P=add(this.pos,qrot(this.q,sub([x,y,z],d.com)));const S=W.superficie(P[0],P[2],P[1],this),pen=S.h-P[1];if(pen>0&&pen<1.5){const v=this.vel(P);cs.push({P,n:S.n,f:norm(mad(fb,S.n,-dot(fb,S.n))),s:norm(cross(S.n,fb)),jn:clamp(this.m*G*(pen*7)-dot(v,S.n)*this.m*1.6,0,this.m*G*1.5)*dt,mu:.35,lat:.35,vt:0,lim:1e9});}}
+  const b=d.box;for(const x of[-b.hx,b.hx])for(const z of[b.zc-b.hz,b.zc+b.hz])for(const y of[b.y0,b.y1]){const P=add(this.pos,qrot(this.q,sub([x,y,z],d.com)));const S=W.superficie(P[0],P[2],P[1],this),pen=S.h-(S.m?0:Math.min(T.loose(P[0],P[2]),1)*.9)-P[1];if(pen>0&&pen<1.5){const v=this.vel(P);cs.push({P,n:S.n,f:norm(mad(fb,S.n,-dot(fb,S.n))),s:norm(cross(S.n,fb)),jn:clamp(this.m*G*(pen*7)-dot(v,S.n)*this.m*1.6,0,this.m*G*1.5)*dt,mu:.35,lat:.35,vt:0,lim:1e9});}}
   resolver(this,cs,dt);this.esforco=clamp(cs.reduce((a,k)=>a+Math.abs(k.af||0),0)/dt/(DR.F*.8),0,1);
   for(const i of[0,1])this.trilha[i]+=this.vt[i]*dt;
   const am=Math.exp(-dt*.25);this.w=mul(this.w,am);this.integrar(dt);

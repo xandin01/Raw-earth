@@ -19,7 +19,7 @@ export const D_TERRA_VS=`layout(location=0)in vec3 aG;layout(location=1)in vec3 
 float H(ivec2 c){return texelFetch(uH,clamp(c,ivec2(0),ivec2(N-1)),0).r;}`+LUZV+`float hs(ivec2 c){uint h=uint(c.x)*374761393u+uint(c.y)*668265263u;h=(h^(h>>13))*1274126177u;return float((h^(h>>16))&255u)/255.;}
 void main(){ivec2 c=ivec2(aI.xy+aG.xy*aI.z);int e=max(1,int(aI.z)/2);float k=float(e);float h=H(c);vec3 N_=normalize(vec3(H(c-ivec2(e,0))-H(c+ivec2(e,0)),.8*k,H(c-ivec2(0,e))-H(c+ivec2(0,e))));vec3 P_=vec3(float(c.x)*.4-307.2,h-aG.z*(.6+aI.z*.5),float(c.y)*.4-307.2);
  vec4 m=texelFetch(uM,clamp(c,ivec2(0),ivec2(N-1)),0);float r=hs(c/3),q=hs(c);
- vec3 solo=mix(vec3(.74,.40,.23),vec3(.87,.56,.31),smoothstep(.04,.42,m.b));solo=mix(solo,vec3(.60,.57,.54),smoothstep(.5,.82,m.b));solo=mix(solo,vec3(.80,.69,.54),smoothstep(.2,.7,m.g)*.95);
+ vec3 solo=mix(vec3(.74,.40,.23),vec3(.87,.56,.31),smoothstep(.04,.42,m.b));solo=mix(solo,vec3(.60,.57,.54),smoothstep(.5,.82,m.b));solo=mix(vec3(.96,.85,.58),solo,smoothstep(.02,.1,m.b));solo=mix(solo,vec3(.80,.69,.54),smoothstep(.2,.7,m.g)*.95);
  vec3 cor=mix(solo,mix(vec3(.43,.64,.26),vec3(.52,.71,.30),r),smoothstep(.4,.62,m.a));cor*=.96+.07*q*step(aI.z,2.);
  vA=cor*(uAmb+farois(P_,N_));vB=cor*uDir*max(dot(N_,uSol),0.);vF=nev(P_);vT=P_.xz;vS=vec3(0.);`+VSOM+`gl_Position=uVP*vec4(P_,1.);}`;
 export const D_TERRA_FS=`in vec3 vA;in vec3 vB;in float vF;in vec3 vS;in vec2 vT;out vec4 o;uniform mediump sampler2D uRui;`+SOMB+`void main(){vec3 c=vA;

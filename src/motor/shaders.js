@@ -40,7 +40,7 @@ void main(){vec4 m=texture(uM,vUV);vec3 n=normalize(vN);float d=length(vP-uCam);
 #endif
  float mac=a.r;float det=mix(.5,c.g,pe);
  vec3 topo=mix(vec3(.17,.07,.035),vec3(.30,.125,.055),b.r*.7+mac*.4),barro=mix(vec3(.34,.14,.06),vec3(.45,.215,.1),b.r),pedra=mix(vec3(.13,.115,.1),vec3(.33,.29,.235),c.r*.6+b.r*.45),casc=mix(vec3(.20,.15,.11),vec3(.44,.36,.275),det*.75+b.r*.3),gram=mix(vec3(.055,.095,.02),vec3(.17,.19,.05),b.r*.55+mac*.55);
- float h=c.r-.5;vec3 solo=mix(topo,barro,smoothstep(.04,.42,m.b+h*.16));float rk=smoothstep(.5,.8,m.b+h*.3);solo=mix(solo,pedra*mix(vec3(1.),vec3(1.12,.95,.8),mac),rk);solo=mix(solo,casc,smoothstep(.2,.75,m.g+(det-.5)*.6)*.9);float g=smoothstep(.35,.62,m.a+(b.r-.5)*.5+h*.35*pe);vec3 alb=mix(solo,gram,g);
+ float h=c.r-.5;vec3 solo=mix(topo,barro,smoothstep(.04,.42,m.b+h*.16));float rk=smoothstep(.5,.8,m.b+h*.3);solo=mix(solo,pedra*mix(vec3(1.),vec3(1.12,.95,.8),mac),rk);solo=mix(mix(vec3(.50,.37,.19),vec3(.66,.51,.29),b.r),solo,smoothstep(.02,.1,m.b));solo=mix(solo,casc,smoothstep(.2,.75,m.g+(det-.5)*.6)*.9);float g=smoothstep(.35,.62,m.a+(b.r-.5)*.5+h*.35*pe);vec3 alb=mix(solo,gram,g);
  alb*=mix(1.,.62+det*.76,pe*.9+.1);
 #if TEX>1
  vec2 dn=(c.ba-.5)*2.;float fo=pe*(1.1-g*.5);vec3 pn=w.y>.62?vec3(dn.x,0.,dn.y):(w.x>w.z?vec3(0.,dn.y,dn.x):vec3(dn.x,dn.y,0.));n=normalize(n-pn*fo);vec2 db=(b.ba-.5)*2.;n=normalize(n-vec3(db.x,0.,db.y)*.35);

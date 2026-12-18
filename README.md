@@ -2,6 +2,16 @@
 
 Simulador 3D sandbox de máquinas pesadas para Android, em paisagem e em português. Motor gráfico, física, terreno, modelos e sons são código próprio, sem bibliotecas externas.
 
+## Objetivos
+
+São quatro, opcionais e em qualquer ordem (Pausa → Objetivos):
+
+1. Abrir estrada até a areia, ao sul, passando por mata, pedras e um barranco.
+2. Levar 40 t de areia até a baia do canteiro.
+3. Achar o veículo secreto.
+4. Atravessar o rio, ao norte, sem molhar.
+
+
 ## Gerar o APK
 
 ### Pelo celular, com o GitHub (sem computador)
@@ -20,7 +30,7 @@ Requisitos: Android 8.0 ou mais novo e Android System WebView atualizado, com We
 ## Executar e modificar
 - Jogar no navegador: abra `dist/index.html`.
 - Depois de alterar algo em `src`: `node tools/build.mjs` (atualiza `dist` e o projeto Android).
-- Testar a simulação: `node tests/simulacao.mjs`.
+- Testar a simulação: `node tests/simulacao.mjs` e `node tests/objetivos.mjs`.
 - Testar a interface: `node tests/tela.mjs ./interface.mjs` (requer Playwright; ajuste o caminho no início do arquivo).
 
 ## Organização

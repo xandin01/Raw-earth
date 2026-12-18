@@ -2,6 +2,7 @@
 import {fbm,vnoise,smooth,clamp,lerp,rng} from '../motor/math.js';
 import {NV,NC,CS,HALF} from './terreno.js';
 import {Geo} from '../motor/geo.js';
+import {AREAL,BAIA,RANCHO,relevoRegioes,materialRegioes,distRio,distAreal} from './regioes.js';
 export const ZONAS=[
  {id:'obra',nome:'Canteiro de obras',x:0,z:0,r:48,y:2,g:120,spawn:[0,-6,0]},
  {id:'base',nome:'Base e estacionamento',x:-86,z:62,r:54,y:3,g:200,spawn:[-70,40,2.4]},
@@ -26,6 +27,7 @@ export async function gerarMapa(T,prog=()=>{}){const H=T.H,M=T.M;
  const mina=ZONAS[2];for(let j=0;j<NV;j++)for(let i=0;i<NV;i++){const x=i*CS-HALF,z=j*CS-HALF,k=j*NV+i;let d=Math.hypot(x-mina.x-16,(z-mina.z+10)*1.15)+(vnoise(x*.12,z*.12)-.5)*5;if(d<46){const ang=Math.atan2(z-mina.z+10,x-mina.x-16);let dep=0;for(const r of[42,31,20])dep+=4*(1-smooth(r-4.6,r,d));
    const da=Math.abs(((ang-2.5)+9.4248)%6.28318-3.14159);const rampa=clamp((44-d)/30,0,1)*12,w=1-smooth(.16,.34,da);dep=lerp(dep,rampa,w);H[k]-=dep;}
   const e=Math.hypot(x-138,z-104);if(e<20)H[k]+=5.5*(1-smooth(2,19,e+vnoise(x*.3,z*.3)*3));}
+ {const y={areal:Math.max(3,relevo(AREAL.x,AREAL.z+45)),rancho:relevo(RANCHO.x,RANCHO.z)};for(let j=0;j<NV;j++)for(let i=0;i<NV;i++){const k=j*NV+i;H[k]=relevoRegioes(i*CS-HALF,j*CS-HALF,H[k],y);}}
  prog(.75);
  // materiais de superfície: R terra exposta, G cascalho/estrada, B rocha, A grama
  for(let j=0;j<NV;j++)for(let i=0;i<NV;i++){const k=j*NV+i,x=i*CS-HALF,z=j*CS-HALF,m=k*4;const n=fbm(x*.06+3,z*.06+8,2);const gx=H[k]-H[k+(i<NC?1:-1)],gz=H[k]-H[k+(j<NC?NV:-NV)],sl=Math.hypot(gx,gz)/CS;let a=clamp(1.25-sl*1.1,0,1)*(n>.25?1:smooth(.1,.25,n)),r=1-a,b=clamp(sl-.75,0,1)*.9+(H[k]>34?smooth(34,50,H[k])*.8:0),g=0;
@@ -36,6 +38,8 @@ export async function gerarMapa(T,prog=()=>{}){const H=T.H,M=T.M;
   let Y=P.map(p=>T.height(p[0],p[1]));for(let it=0;it<60;it++)Y=Y.map((y,i)=>i===0||i===Y.length-1?y:(Y[i-1]+Y[i]*2+Y[i+1])/4);
   const best=new Map();P.forEach((p,q)=>{const R=10,i0=T.ci(p[0]-R),i1=T.ci(p[0]+R),j0=T.ci(p[1]-R),j1=T.ci(p[1]+R);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(i*CS-HALF-p[0],j*CS-HALF-p[1]);if(d>R)continue;const k=j*NV+i,o=best.get(k);if(!o||d<o[0])best.set(k,[d,Y[q]]);}});
   for(const[k,[d,y]]of best){const w=1-smooth(4.2,10,d);H[k]=lerp(H[k],y+.04*Math.cos(clamp(d,0,4)*.8),w);const i=k%NV,j=k/NV|0,wn=d+(vnoise(i*.2,j*.2)-.5)*2.2,c=1-smooth(3.4,4.8,wn);if(c>0){const m=k*4;M[m]=Math.max(M[m],c*255);M[m+1]=Math.max(M[m+1],c*(170+50*vnoise(i*.5,j*.5)));M[m+3]*=1-c;M[m+2]*=1-c;}}}
+ // tom de terra mínimo em todo o mapa: abaixo dele o material é areia
+ for(let j=0;j<NV;j++)for(let i=0;i<NV;i++){const m=(j*NV+i)*4;if(M[m+2]<30)M[m+2]=30;const q=materialRegioes(i*CS-HALF,j*CS-HALF);if(q)for(let c=0;c<4;c++)M[m+c]=q[c];}
  T.finalize();prog(1);}
 // --- construções e objetos fixos --------------------------------------------------
 const col=(x,z,hx,hz,y0,y1,ry=0)=>({x,z,hx,hz,y0,y1,ry});
@@ -69,5 +73,12 @@ export function construirObjetos(T){const E=[],C=[];
  // Barreiras na entrada e torres de luz
  for(const[x,z,r]of[[-15,8,.6],[-12.4,9.8,.6],[14,2,-.4],[16.6,3.1,-.4]]){const a=novo(x,z,r,g=>{g.mat('concrete').ext([[-.3,0],[.3,0],[.3,.12],[.12,.4],[.08,.85],[-.08,.85],[-.12,.4],[-.3,.12]],2.6);});a(0,0,1.3,.3,0,.85);}
  for(const[x,z]of[[16,-18],[-18,-20],[-60,70],[118,-128]]){const a=novo(x,z,.4,g=>{g.mat('yellow').box(1.6,1.1,1,0,.8,0,{b:.06});g.mat('rubber').cyl(.35,1.3,'x',0,.35,0);g.mat('steel').cyl(.06,6,'y',0,4.2,0,{n:8}).box(1.8,.1,.1,0,7.1,0);g.mat('lampW');for(const q of[-.7,-.25,.25,.7])g.box(.36,.28,.12,q,7.1,.1);});a(0,0,.8,.6,0,2);}
+ // Baia de areia do canteiro (aberta para o sul)
+ {const a=novo(BAIA.x,BAIA.z,0,g=>{g.mat('concrete').box(13,1.5,.35,0,.75,5.4).box(.35,1.5,11,-6.5,.75,0).box(.35,1.5,11,6.5,.75,0);g.mat('yellow').box(13.05,.14,.37,0,1.46,5.4).box(.37,.14,11,-6.5,1.46,0).box(.37,.14,11,6.5,1.46,0);g.mat('steel').cyl(.07,3.4,'y',-1.6,1.7,5.7,{n:8}).cyl(.07,3.4,'y',1.6,1.7,5.7,{n:8});g.mat('yellow').box(3.9,1.3,.08,0,2.9,5.6);g.label(1.7,1.13,[.25,.875,.375,.9583],[0,2.9,5.55],Math.PI);g.label(1.7,1.13,[.25,.875,.375,.9583],[0,2.9,5.65]);});a(0,5.4,6.6,.2,0,1.5);a(-6.5,0,.2,5.5,0,1.5);a(6.5,0,.2,5.5,0,1.5);}
+ // Rancho velho escondido
+ {const a=novo(RANCHO.x,RANCHO.z,.78,g=>{g.mat('wood');for(let i=0;i<16;i++)if(i!==6&&i!==11)g.box(.5,3.4+((i*7)%3)*.08,.08,-4.1+i*.55,1.7,-4.4,{b:0});for(const s of[-1,1])for(let i=0;i<15;i++)if((i+s)%7)g.box(.08,3.4,.5,s*4.4,1.7,-4+i*.56,{b:0,rz:i===4?.06:0});g.mat('bark');for(const x of[-4.4,4.4])for(const z of[-4.4,0,4.3])g.box(.25,3.7,.25,x,1.85,z);g.box(9.2,.25,.25,0,3.6,4.3);g.mat('roof');for(const s of[-1,1])g.box(5.2,.1,10,s*2.45,4.2,0,{rz:-s*.28});g.mat('wood2').box(1.2,1,1.2,-3.2,.5,-3.4).box(1,.8,1,-3.2,1.4,-3.3,{ry:.4});g.mat('rubber').cyl(.5,.3,'y',3.4,.15,-3.5).cyl(.5,.3,'y',3.4,.46,-3.4);});a(0,-4.4,4.5,.15,0,4);a(-4.4,0,.15,4.4,0,4);a(4.4,0,.15,4.4,0,4);}
  return{E,C};}
-export function gerarArvores(T){const R=rng(77),A=[];let t=0;while(A.length<900&&t++<14000){const x=(R()*2-1)*(HALF-8),z=(R()*2-1)*(HALF-8);if(T.mat(x,z,3)<150||T.mat(x,z,1)>20)continue;if(fbm(x*.02+50,z*.02+9,2)<.36)continue;if(ZONAS.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+5))continue;if(ESTRADAS.some(e=>e.some((p,i)=>{const q=e[i+1];if(!q)return false;const dx=q[0]-p[0],dz=q[1]-p[1],s=clamp(((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-p[0]-dx*s,z-p[1]-dz*s)<11;})))continue;A.push({x,z,y:T.height(x,z)-.1,s:.7+R()*.8,ry:R()*6.28,t:R()<.2?1:0,c:R(),fall:0,fx:0,fz:0});}return A;}
+export function gerarArvores(T){const R=rng(77),A=[];let t=0;while(A.length<900&&t++<14000){const x=(R()*2-1)*(HALF-8),z=(R()*2-1)*(HALF-8);if(T.mat(x,z,3)<150||T.mat(x,z,1)>20)continue;if(fbm(x*.02+50,z*.02+9,2)<.36)continue;if(ZONAS.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+5)||Math.abs(distRio(x,z))<13||distAreal(x,z)<40||Math.hypot(x-RANCHO.x,z-RANCHO.z)<16)continue;if(ESTRADAS.some(e=>e.some((p,i)=>{const q=e[i+1];if(!q)return false;const dx=q[0]-p[0],dz=q[1]-p[1],s=clamp(((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-p[0]-dx*s,z-p[1]-dz*s)<11;})))continue;A.push({x,z,y:T.height(x,z)-.1,s:.7+R()*.8,ry:R()*6.28,t:R()<.2?1:0,c:R(),fall:0,fx:0,fz:0});}
+ // mata fechada entre o canteiro e o areal e em volta do rancho
+ const mais=(n,f)=>{let k=0,g=0;while(k<n&&g++<n*30){const[x,z]=f();if(Math.hypot(x,z)<57||distAreal(x,z)<41||Math.hypot(x-RANCHO.x,z-RANCHO.z)<15||T.mat(x,z,1)>20||A.some(a=>Math.abs(a.x-x)<2.6&&Math.abs(a.z-z)<2.6))continue;k++;A.push({x,z,y:T.height(x,z)-.1,s:.8+R()*.8,ry:R()*6.28,t:0,c:R(),fall:0,fx:0,fz:0});}};
+ mais(170,()=>[-38+R()*104,-58-R()*86]);mais(75,()=>{const a=R()*6.28,d=16+R()*28;return[RANCHO.x+Math.cos(a)*d,RANCHO.z+Math.sin(a)*d];});return A;}

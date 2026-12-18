@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Testar a simulação
-        run: node tests/simulacao.mjs
+        run: node tests/simulacao.mjs && node tests/objetivos.mjs
       - name: Montar o jogo
         run: node tools/build.mjs
       # usa só as ferramentas do Android que já vêm na máquina do GitHub
